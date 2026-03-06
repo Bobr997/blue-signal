@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blue Signal</title>
+    <style>
+        /* Стиль "Чистый Голубой" */
+        body {
+            margin: 0; padding: 0;
+            background-color: #E0F2F1; /* Светло-голубой */
+            font-family: 'Segoe UI', sans-serif;
+            color: #2C3E50;
+            display: flex; flex-direction: column; height: 100vh;
+            overflow: hidden;
+        }
+
+        #ui-top {
+            padding: 20px;
+            background: #B2EBF2;
+            display: flex; justify-content: space-between;
+            border-bottom: 2px solid #80DEEA;
+        }
+
+        #data-display { font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; }
+
+        /* Карта школы */
+        #map {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px; padding: 15px;
+            background: #E0F7FA;
+        }
+
+        .node {
+            background: #FFFFFF;
+            border: 2px solid #B2EBF2;
+            border-radius: 12px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            position: relative; transition: 0.5s;
+        }
+
+        /* Тот самый пульсирующий круг (Сигнал) */
+        .signal-circle {
+            width: 40px; height: 40px;
+            background: #4DD0E1;
+            border-radius: 50%;
+            display: none;
+            box-shadow: 0 0 15px rgba(77, 208, 225, 0.5);
+        }
+
+        .active .signal-circle {
+            display: block;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+
+        .active { border-color: #4DD0E1; background: #F0FDFF; }
+        .node-name { font-size: 0.7rem; color: #7F8C8D; margin-top: 5px; }
+
+        /* Случайные события */
+        #event-log {
+            height: 40px; background: #263238; color: #4DD0E1;
+            font-size: 0.8rem; display: flex; align-items: center;
+            padding: 0 15px; font-family: monospace;
+        }
+
+        /* Меню способностей */
+        #upgrades {
+            background: #006064; padding: 15px;
+            display: flex; gap: 10px; overflow-x: auto;
+        }
+
+        .upg-btn {
+            background: #4DD0E1; color: #00363a;
+            border: none; padding: 10px 20px;
+            border-radius: 8px; font-weight: bold; white-space: nowrap;
+        }
+
+        .upg-btn:disabled { background: #004d40; color: #00796b; }
+
+        /* Стартовый экран */
+        #overlay {
+            position: fixed; inset: 0; background: #E0F2F1;
+            display: flex; align-items: center; justify-content: center; z-index: 100;
+        }
+        #init-btn {
+            padding: 20px 40px; background: #006064; color: white;
+            border: none; border-radius: 50px; font-size: 1.1rem; letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="overlay">
+    <button id="init-btn" onclick="startApp()">ИНИЦИАЛИЗАЦИЯ</button>
+</div>
+
+<div id="ui-top">
+    <div id="status">СИСТЕМА: СТАБИЛЬНА</div>
+    <div id="data-display">0000 DP</div>
+</div>
+
+<div id="event-log">Ожидание запуска протокола...</div>
+
+<div id="map">
+    <div class="node active" id="n1">
+        <div class="signal-circle"></div>
+        <div class="node-name">УЗЕЛ 24</div>
+    </div>
+    <div class="node" id="n2">
+        <div class="signal-circle"></div>
+        <div class="node-name">БИБЛИОТЕКА</div>
+    </div>
+    <div class="node" id="n3">
+        <div class="signal-circle"></div>
+        <div class="node-name">СТОЛОВАЯ</div>
+    </div>
+    <div class="node" id="n4">
+        <div class="signal-circle"></div>
+        <div class="node-name">СЕРВЕРНАЯ</div>
+    </div>
+</div>
+
+<div id="upgrades">
+    <button class="upg-btn" id="btn1" onclick="evolve(2, 50, 'Синхронизация: Библиотека')">СИНХРОНИЗАЦИЯ (50 DP)</button>
+    <button class="upg-btn" id="btn2" onclick="evolve(3, 200, 'Расширение: Столовая')" disabled>РАСШИРЕНИЕ (200 DP)</button>
+    <button class="upg-btn" id="btn3" onclick="evolve(4, 1000, 'Доступ: Серверная')" disabled>ФИНАЛЬНЫЙ ДОСТУП (1000 DP)</button>
+</div>
+
+<script>
+    let dp = 0;
+    let power = 1;
+    let nodes = 1;
+
+    function startApp() {
+        document.getElementById('overlay').style.display = 'none';
+        log("Протокол запущен. Сбор данных начат.");
+        setInterval(tick, 1000);
+        setInterval(randomEvent, 8000);
+    }
+
+    function tick() {
+        dp += power;
+        document.getElementById('data-display').innerText = dp.toString().padStart(4, '0') + " DP";
+        
+        // Проверка доступности кнопок
+        if (dp >= 50 && nodes == 1) document.getElementById('btn1').disabled = false;
+        if (dp >= 200 && nodes == 2) document.getElementById('btn2').disabled = false;
+        if (dp >= 1000 && nodes == 3) document.getElementById('btn3').disabled = false;
+    }
+
+    function evolve(id, cost, name) {
+        if (dp >= cost) {
+            dp -= cost;
+            nodes++;
+            power *= 3; // Узел дает мощный прирост
+            document.getElementById('n' + id).classList.add('active');
+            document.getElementById('btn' + (id-1)).style.display = 'none';
+            log("Выполнено: " + name);
+        }
+    }
+
+    function log(msg) {
+        document.getElementById('event-log').innerText = "> " + msg;
+    }
+
+    function randomEvent() {
+        if (nodes < 2) return;
+        const events = [
+            "Админ проводит проверку... Скрытность снижена.",
+            "Перегрузка сети. Доход временно увеличен.",
+            "Обнаружено новое устройство в радиусе.",
+            "Сигнал стабилен. Помех нет."
+        ];
+        log(events[Math.floor(Math.random() * events.length)]);
+    }
+</script>
+
+</body>
+</html>
